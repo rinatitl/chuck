@@ -1,0 +1,30 @@
+.img {
+	display: block;
+	max-width: 200px;
+}
+.cursor-pointer {
+	cursor: pointer;
+}
+a.red-link-heading:hover {
+	color: red;
+}
+li.red-link-heading:hover > span {
+	text-decoration: line-through;
+}
+@media (max-width: 640px) {
+	.xs-width-1-1 {
+		width: 100%;
+	}
+	.xs-margin-bottom {
+		margin-bottom: 20px !important;
+	}
+	.xs-width-1-2 {
+		width: 50%;
+	}
+	.xs-margin-left {
+		margin-left: 25% !important;
+	}
+	li.red-link-heading:hover > span {
+		text-decoration: none !important;
+	}
+}

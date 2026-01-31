@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="css/uikit.min.css">
+    <link rel="stylesheet" href="css/uikit-rtl.min.css">
+    <link rel="stylesheet" href="css/main.css">
+	<!-- <script src="https://cdn.jsdelivr.net/npm/vue@2/dist/vue.js"></script> -->
+	<script src="https://cdn.jsdelivr.net/npm/vue@2.7.8"></script>
+	<link rel="icon" type="image/x-icon" href="src/favicon.jpg">
+	<title>Топ Чак-смельчак</title>
+</head>
+<body>
+	<div class="uk-container uk-container-xsmall" id="app">
+
+		<div id="settings" uk-modal>
+			<div class="uk-modal-dialog uk-modal-body">
+		        <h2 class="uk-modal-title">Настройки</h2>
+		        <form class="uk-form-stacked">
+				    <div class="uk-margin">
+				        <label class="uk-form-label" for="form-stacked-text">Максимальное число очков (бонус за ровное количество: -{{ endBonus }})</label>
+				        <div class="uk-form-controls">
+				            <input type="text" class="uk-input" v-model="maxPoints" id="form-stacked-text" :placeholder="maxPoints">
+				        </div>
+				    </div>
+				    <button class="uk-button uk-button-primary uk-width-1-1" :class="btnClass" type="button" @click="saveSettings()">Сохранить</button>
+				</form>
+		    </div>	
+		</div>
+
+		<div id="modal-chuck-who" uk-modal>
+			<div class="uk-modal-dialog uk-modal-body">
+		        <h2 class="uk-modal-title">Кто сказал Чак?</h2>
+		        <div class="uk-margin uk-grid-small uk-child-width-auto uk-grid">
+		            <a v-for="(person, index) in people" class="uk-text-lead uk-width-1-1 uk-link-heading uk-margin-small-bottom" :id="index" uk-toggle="target: #modal-chuck-super" @click="chuckWho(index)">{{ person.name }}</a>
+		        </div>
+		    </div>	
+		</div>
+
+		<div id="modal-chuck-super" uk-modal>
+			<div class="uk-modal-dialog uk-modal-body">
+		        <h2 class="uk-modal-title">У кого-то есть Чак-смельчак?</h2>
+		        <div class="uk-margin uk-grid-small uk-child-width-auto uk-grid">
+		            <a class="uk-text-lead uk-width-1-1 uk-link-heading uk-margin-small-bottom uk-text-bold" uk-toggle="target: #modal-chuck" @click="chuckSuper(-1)">Нет</a>
+		            <a v-for="(person, index) in people" class="uk-text-lead uk-width-1-1 uk-link-heading uk-margin-small-bottom" :id="index" uk-toggle="target: #modal-chuck" @click="chuckSuper(index)">{{ person.name }}</a>
+		        </div>
+		    </div>	
+		</div>
+
+		<div id="modal-chuck" uk-modal>
+			<div class="uk-modal-dialog uk-modal-body">
+		        <h2 class="uk-modal-title">Впишите результаты игроков</h2>
+		        <p class="uk-text-lead" :class="isToHighlight(index)" v-for="(person, index) in people">
+		        	{{ person.name }}
+		        	<input type="text" class="uk-input uk-width-1-2 uk-align-right uk-margin-remove" v-model="newPoints[index]">
+		        </p>
+		        <button class="uk-button uk-button-primary uk-width-1-1" :class="btnClass" type="button" @click="chuck()">Посчитать</button>
+		    </div>	
+		</div>
+
+		<div id="modal-super-chuck-who" uk-modal>
+			<div class="uk-modal-dialog uk-modal-body">
+		        <h2 class="uk-modal-title">Кто сказал Чак-смельчак?</h2>
+		        <div class="uk-margin uk-grid-small uk-child-width-auto uk-grid">
+		            <a v-for="(person, index) in people" class="uk-text-lead uk-width-1-1 uk-link-heading uk-margin-small-bottom" :id="index" uk-toggle="target: #modal-super-chuck" @click="superChuckWho(index)">{{ person.name }}</a>
+		        </div>
+		    </div>	
+		</div>
+
+		<div id="modal-super-chuck" uk-modal>
+			<div class="uk-modal-dialog uk-modal-body">
+		        <h2 class="uk-modal-title">Впишите результаты игроков</h2>
+		        <p class="uk-text-lead" :class="isToHighlightSuper(index)" v-for="(person, index) in people">
+		        	{{ person.name }}
+		        	<input type="text" class="uk-input uk-width-1-2 uk-align-right uk-margin-remove" v-model="newPoints[index]" v-if="isToShow[index]" @keyup.enter="superChuck()">
+		        </p>
+		        <button class="uk-button uk-button-primary uk-width-1-1" :class="btnClass" type="button" @click="superChuck()">Посчитать</button>
+		    </div>	
+		</div>
+
+
+		<h1 class="uk-heading-medium uk-text-center uk-margin-small-top">Топ игроков</h1>
+		
+		<div class="uk-grid uk-grid-collapse" v-show="!isReady">
+			<div class="uk-align-left uk-width-1-2 xs-width-1-1 xs-margin-bottom uk-margin-remove">
+			    <div class="uk-search uk-search-default uk-width-2-3 xs-width-1-1 uk-grid uk-grid-collapse">
+			        <input class="uk-input uk-width-5-6" type="search" placeholder="Имя игрока" v-model="nameInput" @keyup.enter="addPerson()" autofocus>
+			        <span @click="addPerson()" class="cursor-pointer uk-width-1-6">
+			        	<span class="uk-margin-small-left xs-margin-left uk-margin-small-top" uk-icon="icon: plus"></span>
+			        </span>
+			    </div>
+			</div>
+			<div class="uk-align-right uk-width-1-2 xs-width-1-1 uk-margin-remove">
+				<button class="uk-button uk-button-default uk-width-auto"  uk-toggle="target: #settings">
+					<span uk-icon="icon: cog"></span>
+				</button>
+				<button class="uk-button uk-button-secondary uk-width-1-2" @click="weAreReady()" :disabled="people.length < 2">
+					<span uk-icon="icon: check"></span>
+				</button>
+				<button class="uk-button uk-button-default uk-width-auto" @click="endGame()" :disabled="people.length < 2">
+					<span uk-icon="icon: refresh"></span>
+				</button>
+			</div>
+		</div>
+		
+		<div class="uk-grid uk-grid-collapse" v-show="isReady&&!gameEnded">
+			<button class="uk-button uk-button-secondary uk-width-1-3 uk-text-bold uk-text-center uk-margin-remove uk-padding-remove" uk-toggle="target: #modal-chuck-who">Чак!</button>
+			<button class="uk-button uk-button-default uk-width-expand uk-margin-remove uk-padding-remove" @click="weAreNotReady()"><span uk-icon="icon: home"></span></button>
+			<button class="uk-button uk-button-secondary uk-width-1-3 uk-text-bold uk-text-center uk-margin-remove uk-padding-remove" uk-toggle="target: #modal-super-chuck-who">Чак-смельчак!</button>
+		</div>
+
+		<div class="uk-grid uk-grid-collapse" v-show="gameEnded">
+			<button class="uk-button uk-button-default uk-width-1-1 uk-margin-small-left" @click="endGame()"><span uk-icon="icon: refresh"></span></button>
+		</div>
+
+		<!-- <div class="uk-width-1-1 uk-margin-large-top"> -->
+			<p v-if="people.length == 0" class="uk-text-lead uk-align-center">
+				Пока здесь никого нет, добавьте игроков
+			</p>
+		<!-- </div> -->
+
+		<ul class="uk-width-1-1 uk-text-large uk-list uk-list-decimal uk-list-divider">
+		<!-- <transition-group name="flip-list" tag="ul" class="uk-text-large uk-text-bold uk-list uk-list-decimal uk-list-divider"> -->
+			<li v-for="(person, index) in sortedPeople" :class="deleteHover">
+				<span class="uk-text-bold uk-margin-remove uk-width-expand">
+					{{ person.name }}
+				</span>
+				<span class="uk-text-muted uk-text-normal uk-margin-remove uk-margin-left uk-width-1-4" v-if="roundNumber > 0&& isReady">
+					{{ person.change >= 0 ? "+" : "" }} {{ person.change }} б.
+				</span>
+				<a class="uk-link-heading red-link-heading uk-align-right uk-text-right uk-text-bold uk-width-auto" v-if="!isReady" @click="deletePerson(index)" @mouseover="deleteHover = 'red-link-heading'" @mouseleave="deleteHover = ''">
+					<span uk-icon="icon: close"></span>
+				</a>
+				<span class="uk-text-bold uk-align-right uk-text-right uk-width-auto" @click="deletePerson(index)" v-if="isReady">
+					{{ person.points }} б.
+				</span>
+			</li>
+		<!-- </transition-group> -->
+		</ul>
+	</div>
+</body>
+<script src="js/uikit.min.js"></script>
+<script src="js/uikit-icons.min.js"></script>
+<script src="js/script.js"></script>
+</html>
